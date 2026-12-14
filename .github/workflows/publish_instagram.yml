@@ -1,0 +1,48 @@
+name: Publicar carrusel Instagram (L-X-V 13:30 España)
+
+on:
+  schedule:
+    # 11:30 UTC = 13:30 en verano (CEST) | 12:30 UTC = 13:30 en invierno (CET)
+    # El script verifica la hora local de Europe/Madrid para publicar exactamente 1 vez a las 13:30
+    - cron: '30 11 * * 1,3,5'
+    - cron: '30 12 * * 1,3,5'
+  workflow_dispatch:
+    inputs:
+      force_publish:
+        description: 'Publicar ahora el primer carrusel en cola aunque su fecha sea futura (true/false)'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Publicar carrusel programado si corresponde
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          FORCE_PUBLISH: ${{ github.event.inputs.force_publish || 'false' }}
+        run: python3 scripts/publish_due.py
+
+      - name: Actualizar cola y registro de publicados
+        run: |
+          git config user.name "FIDIAS IG Bot"
+          git config user.email "bot@fidias.net"
+          git add cola publicados
+          if ! git diff --cached --quiet; then
+            git commit -m "Publicado carrusel programado en Instagram"
+            git push
+          else
+            echo "Sin cambios en la cola."
+          fi
