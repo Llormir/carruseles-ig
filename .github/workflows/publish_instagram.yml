@@ -2,10 +2,12 @@ name: Publicar carrusel Instagram (L-X-V 13:30 España)
 
 on:
   schedule:
-    # 11:30 UTC = 13:30 en verano (CEST) | 12:30 UTC = 13:30 en invierno (CET)
-    # El script verifica la hora local de Europe/Madrid para publicar exactamente 1 vez a las 13:30
-    - cron: '30 11 * * 1,3,5'
-    - cron: '30 12 * * 1,3,5'
+    # 11:23 UTC = 13:23 en verano (CEST) | 12:23 UTC = 13:23 en invierno (CET)
+    # Minuto :23 evita el pico de saturacion :00/:30 en GitHub Actions; 13:43 UTC actua de respaldo
+    # El script verifica que en Europe/Madrid sean >= 13:15 y nunca duplica porque mueve el JSON a publicados/
+    - cron: '23 11 * * 1,3,5'
+    - cron: '23 12 * * 1,3,5'
+    - cron: '43 13 * * 1,3,5'
   workflow_dispatch:
     inputs:
       force_publish:
