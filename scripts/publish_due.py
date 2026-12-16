@@ -68,9 +68,12 @@ def main() -> None:
 
     print(f"Hora actual Madrid: {now_madrid.strftime('%Y-%m-%d %H:%M %Z')} | Evento: {event_name}")
 
-    # Gestion automatica de horario invierno/verano (cron corre 11:30 y 12:30 UTC; solo publica si en Madrid son las 13:xx)
-    if event_name == "schedule" and now_madrid.hour != 13:
-        print(f"Saltando ejecucion por cambio de hora (en Madrid son las {now_madrid.hour:02d}:{now_madrid.minute:02d}, objetivo 13:30).")
+    # Gestion automatica de horario invierno/verano y tolerancia a retrasos del cron de GitHub Actions:
+    # Solo salta si todavia no han llegado las 13:15 en Madrid (el disparador de la estacion contraria).
+    # Si GitHub retrasa el cron mas alla de las 13:59, publica igualmente en cuanto arranca sin duplicar
+    # porque cada archivo publicado se mueve inmediatamente de cola/ a publicados/.
+    if event_name == "schedule" and (now_madrid.hour, now_madrid.minute) < (13, 15):
+        print(f"Aun no son las 13:15 en Madrid ({now_madrid.strftime('%H:%M')}); esperando al siguiente disparador.")
         return
 
     token = os.environ.get("IG_ACCESS_TOKEN", "").strip()
