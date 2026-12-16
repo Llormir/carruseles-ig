@@ -78,6 +78,17 @@ def main() -> None:
 
     token = os.environ.get("IG_ACCESS_TOKEN", "").strip()
     ig_user_id = os.environ.get("IG_USER_ID", "").strip()
+    for prefix in ("IG_ACCESS_TOKEN=", "IG_USER_ID="):
+        if token.startswith(prefix):
+            token = token[len(prefix):].strip()
+        if ig_user_id.startswith(prefix):
+            ig_user_id = ig_user_id[len(prefix):].strip()
+    token = "".join(token.strip("\"'").split())
+    ig_user_id = "".join(ig_user_id.strip("\"'").split())
+    if ig_user_id.startswith("EAA") and token.isdigit():
+        print("Aviso: IG_ACCESS_TOKEN e IG_USER_ID estaban intercambiados en Secrets; corrigiendo automaticamente.")
+        token, ig_user_id = ig_user_id, token
+    print(f"Check Secrets -> IG_USER_ID ok={ig_user_id.isdigit()} (len={len(ig_user_id)}) | TOKEN empieza_EAA={token.startswith('EAA')} (len={len(token)})")
     if not token or not ig_user_id:
         raise RuntimeError("Faltan IG_ACCESS_TOKEN o IG_USER_ID en GitHub Secrets.")
 
