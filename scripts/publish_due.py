@@ -76,15 +76,35 @@ def main() -> None:
         print(f"Aun no son las 13:15 en Madrid ({now_madrid.strftime('%H:%M')}); esperando al siguiente disparador.")
         return
 
-    token = os.environ.get("IG_ACCESS_TOKEN", "").strip()
-    ig_user_id = os.environ.get("IG_USER_ID", "").strip()
-    for prefix in ("IG_ACCESS_TOKEN=", "IG_USER_ID="):
-        if token.startswith(prefix):
-            token = token[len(prefix):].strip()
-        if ig_user_id.startswith(prefix):
-            ig_user_id = ig_user_id[len(prefix):].strip()
-    token = "".join(token.strip("\"'").split())
-    ig_user_id = "".join(ig_user_id.strip("\"'").split())
+    raw_token = os.environ.get("IG_ACCESS_TOKEN", "")
+    raw_uid = os.environ.get("IG_USER_ID", "")
+    # Extraer solo el valor limpio incluso si se pegaron varias lineas de .env_instagram
+    token_lines = [ln.strip() for ln in raw_token.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+    token = ""
+    for ln in token_lines:
+        if ln.startswith("IG_ACCESS_TOKEN="):
+            token = ln.split("=", 1)[1].strip()
+            break
+        if ln.startswith("EAA"):
+            token = ln
+            break
+    if not token and token_lines:
+        token = token_lines[0]
+    token = token.split("IG_USER_ID=")[0].strip("\"' \t\r\n")
+
+    uid_lines = [ln.strip() for ln in raw_uid.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+    ig_user_id = ""
+    for ln in uid_lines:
+        if ln.startswith("IG_USER_ID="):
+            ig_user_id = ln.split("=", 1)[1].strip()
+            break
+        if ln.isdigit():
+            ig_user_id = ln
+            break
+    if not ig_user_id and uid_lines:
+        ig_user_id = uid_lines[0]
+    ig_user_id = ig_user_id.strip("\"' \t\r\n")
+
     if ig_user_id.startswith("EAA") and token.isdigit():
         print("Aviso: IG_ACCESS_TOKEN e IG_USER_ID estaban intercambiados en Secrets; corrigiendo automaticamente.")
         token, ig_user_id = ig_user_id, token
